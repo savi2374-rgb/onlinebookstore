@@ -37,14 +37,9 @@ app.post('/api/orders', (req, res) => {
 });
 
 // Catch-all Middleware to serve index.html for any remaining GET requests
-app.use((req, res, next) => {
-    if (req.method === 'GET') {
-        res.sendFile(path.join(__dirname, 'public', 'index.html'));
-    } else {
-        next();
-    }
+app.get('/:anypath', (req, res) => {
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
-
 // Start the server
 app.listen(PORT, () => {
     console.log(`Server is running live on port ${PORT}`);
