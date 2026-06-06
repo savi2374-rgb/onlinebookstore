@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Book Store POC</title>
+    <style>
+        body { font-family: 'Segoe UI', Arial, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; background-color: #f9f9f9; }
+        .book-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; margin-top: 20px; }
+        .book-card { background: white; padding: 20px; border-radius: 8px; border: 1px solid #ddd; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        button { background-color: #007bff; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; width: 100%; font-weight: bold; }
+        button:hover { background-color: #0056b3; }
+        .cart-section { margin-top: 40px; background: white; padding: 20px; border-radius: 8px; border: 1px solid #ddd; }
+        .success-box { background-color: #d4edda; color: #155724; padding: 15px; border-radius: 4px; margin-top: 20px; display: none; }
+    </style>
+</head>
+<body>
+
+    <h1>📚 Online Bookstore Monolith</h1>
+    <hr>
+
+    <h2>Available Books</h2>
+    <div class="book-grid" id="book-container"></div>
+
+    <div class="cart-section">
+        <h2>Your Shopping Cart</h2>
+        <div id="cart-items"><i>Your cart is empty</i></div>
+        <h3 id="cart-total" style="margin-top: 15px;">Total: $0</h3>
+        <button id="checkout-btn" style="background-color: #28a745; display: none;" onclick="checkout()">Place Order</button>
+    </div>
+
+    <div class="success-box" id="success-message"></div>
+
+    <script>
+        let cart = [];
+
+        // Fetch and display books when the page loads
+        async function fetchBooks() {
+            try {
+                const response = await fetch('/api/books');
+                const books = await response.json();
+                const container = document.getElementById('book-container');
+                container.innerHTML = '';
+
+                books.forEach(book => {
+                    container.innerHTML += `
+                        <div class="book-card">
+                            <h3>${book.title}</h3>
+                            <p>Author: ${book.author}</p>
+                            <p><strong>Price: $${book.price}</strong></p>
+                            <button onclick="addToCart('${book.title}', ${book.price})">Add to Cart</button>
+                        </div>
+                    `;
+                });
+            } catch (err) {
+                console.error("Error fetching books:", err);
+            }
+        }
+
+        function addToCart(title, price) {
+            cart.push({ title, price });
+            updateCartUI();
+        }
+
+        function updateCartUI() {
+            const cartItems = document.getElementById('cart-items');
+            const cartTotal = document.getElementById('cart-total');
+            const checkoutBtn = document.getElementById('checkout-btn');
+
+            if (cart.length === 0) {
+                cartItems.innerHTML = '<i>Your cart is empty</i>';
+                cartTotal.innerText = 'Total: $0';
+                checkoutBtn.style.display = 'none';
+                return;
+            }
+
+            cartItems.innerHTML = cart.map(item => `<div>${item.title} - $${item.price}</div>`).join('');
+            const total = cart.reduce((sum, item) => sum + item.price, 0);
+            cartTotal.innerText = `Total: $${total}`;
+            checkoutBtn.style.display = 'block';
+        }
+
+        async function checkout() {
+            const total = cart.reduce((sum, item) => sum + item.price, 0);
+            try {
+                const response = await fetch('/api/orders', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ cart, totalAmount: total })
+                });
+                const result = await response.json();
+                
+                // Show success UI
+                const msgBox = document.getElementById('success-message');
+                msgBox.innerHTML = `<strong>${result.message}</strong> Your tracking code is: ${result.order.orderId}`;
+                msgBox.style.display = 'block';
+
+                // Reset cart
+                cart = [];
+                updateCartUI();
+            } catch (err) {
+                alert('Checkout failed.');
+            }
+        }
+
+        // Run on startup
+        fetchBooks();
+    </script>
+</body>
+</html>
